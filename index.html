@@ -709,6 +709,24 @@ function iniciarCena() {
     atualizarDistancias(pos);
   });
 
+  // No computador (ou com ?sim=) o usuário anda com as teclas W A S D: o GPS fica parado, então a posição
+  // passa a ser lida da própria câmera virtual (inverso da projeção Web Mercator) e as distâncias acompanham.
+  if (!EH_CELULAR || simulando) {
+    const camEl = document.querySelector('a-camera');
+    setInterval(() => {
+      if (!cenaCriada || !posicaoAtual) return;           // espera a 1ª posição (GPS/simulada)
+      const p = camEl.object3D.position;
+      const lon = p.x / MEIA_TERRA * 180;
+      const lat = Math.atan(Math.exp(-p.z / MEIA_TERRA * Math.PI)) * 360 / Math.PI - 90;
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      const pos = { lat, lon };
+      if (haversine(pos, posicaoAtual) < 0.3) return;     // não se mexeu
+      $('chipGps').innerHTML = `Posição virtual: <b>${lat.toFixed(5)}, ${lon.toFixed(5)}</b>`;
+      atualizarRefAltura(pos);
+      atualizarDistancias(pos);
+    }, 100);
+  }
+
   // Diagnóstico: mostra a precisão recebida e explica erros de permissão/sinal
   if (!simulando && navigator.geolocation) {
     navigator.geolocation.watchPosition(
